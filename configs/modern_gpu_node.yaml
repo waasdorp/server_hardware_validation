@@ -1,0 +1,18 @@
+# configs/modern_gpu_node.yaml
+sut_metadata:
+  hostname: "gpu-node-01"
+  platform_sku: "2U-DualSocket-4xGPU"
+
+connections:
+  bmc:
+    protocol: "redfish"            # Switch to "ipmi" for older servers
+    host: "10.10.20.101"
+    user: "admin"
+    password: "password"
+    interface: "lanplus"           # Used only if protocol == "ipmi"
+    system_id: "System.Embedded.1" # Used only if protocol == "redfish"
+  ssh:
+    host: "10.10.30.101"
+    user: "root"
+    key_path: "~/.ssh/id_ed25519"
+    port: 22

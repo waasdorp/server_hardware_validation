@@ -1,0 +1,17 @@
+# configs/sut_template.yaml
+sut_metadata:
+  hostname: "gpu-node-01"
+  vendor: "Supermicro"             # Informational metadata for test reporting
+
+connections:
+  bmc:
+    protocol: "redfish"            # "redfish" or "ipmi"
+    host: "10.10.20.101"
+    user: "admin"
+    password: "password"
+    interface: "lanplus"           # Used only when protocol is "ipmi"
+  ssh:
+    host: "10.10.30.101"
+    user: "root"
+    key_path: "~/.ssh/id_ed25519"
+    port: 22

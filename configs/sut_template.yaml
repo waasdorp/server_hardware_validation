@@ -1,0 +1,63 @@
+# configs/sut_template.yaml
+
+sut_metadata:
+  hostname: "legacy-compute-01"
+  vendor: "Supermicro"
+
+connections:
+  bmc:
+    protocol: "ipmi"               # Tells tests/conftest.py to load IPMIDriver
+    host: "10.10.20.50"
+    user: "ADMIN"
+    password: "password"
+    interface: "lanplus"
+    expected_firmware:
+      BIOS: "2.14.0"
+      BMC: "6.10.30.00"
+  ssh:
+    host: "10.10.30.50"
+    user: "root"
+    key_path: "~/.ssh/id_ed25519"
+    port: 22
+
+expected_hardware:
+  cpus:
+    expected_sockets: 2
+    expected_physical_cores: 64      # Optional: checks physical cores
+    expected_total_cores: 128        # Checks logical threads (SMT/Hyper-Threading on)
+    expected_model_substring: "EPYC" # Optional: substring match against lscpu Model name
+  memory:
+    min_total_gb: 500                # Set ~2-3% below installed DIMM sum (e.g., 500 for 512 GB)
+  bmc:
+    power_state: "on"
+    forbidden_sel_keywords:
+      - "Uncorrectable"
+      - "Critical"
+      - "Fatal"
+    sensors:
+      max_inlet_temp_c: 35.0
+      max_any_temp_c: 85.0
+      min_fan_rpm: 1500
+      expected_psu_count: 2
+    firmware:
+      BIOS: "2.14.0"                # Omit BIOS/NIC on IPMI-only configs, or keep only BMC
+      BMC: "6.10.30.00"
+  pcie_devices:
+    - name: "Mellanox ConnectX NIC"
+      vendor_device_id: "15b3:"
+      expected_count: 1
+      expected_speed: "8GT/s"      # PCIe Gen3
+      expected_width: "x8"
+  gpus:
+    expected_count: 0              # Set to 0 if this server has no GPUs
+    expected_model: ""
+    min_vram_mib: 0
+    max_idle_temp_c: 0
+    expected_vbios: "96.00.89.00.01"      # Required VBIOS version across all GPUs
+    expected_inforom: "G520.0200.00.03"   # Optional InfoROM image version
+  power_cycle_stress:
+    warm_reboot_cycles: 5
+    cold_cycle_cycles: 5
+    shutdown_wait_sec: 20          # Time to wait for OS/host to drop offline
+    boot_timeout_sec: 300          # Max time allowed for BIOS POST + Linux boot
+

@@ -1,0 +1,10 @@
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-v --tb=short"
+markers = [
+    "oob: Out-of-band tests via BMC/Redfish",
+    "inband: In-band tests requiring SSH access to the host OS",
+    "power_cycle: Destructive/long-running warm and cold reboot stress tests",
+    "stress: long-running reboot and power-cycle stress loops",
+]

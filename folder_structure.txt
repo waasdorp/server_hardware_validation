@@ -1,0 +1,22 @@
+ASCII
+server_hw_validation/
+├── pyproject.toml
+├── configs/
+│   ├── legacy_node.yaml           # Configured with protocol: "ipmi"
+│   └── modern_gpu_node.yaml       # Configured with protocol: "redfish"
+├── src/
+│   └── server_drivers/
+│       ├── __init__.py
+│       ├── base_bmc.py            # Shared interface defining required BMC methods
+│       ├── ipmi_driver.py         # IPMI implementation (ipmitool)
+│       ├── redfish_driver.py      # Redfish implementation (HTTPS REST API)
+│       ├── pcie_gpu_driver.py     # In-band SSH driver
+│       └── power_pdu.py           # Smart PDU control for hard power cycles
+└── tests/
+    ├── conftest.py                # Factory fixture that returns IPMIDriver or RedfishDriver
+    ├── oob/
+    │   └── test_bmc_health.py     # Works identically on both IPMI and Redfish servers
+    └── inband/
+        ├── conftest.py            # Local fixture: host_hw
+        ├── test_pcie_gpu.py       # In-band PCIe link speed, width, and device enumeration
+        └── test_storage_nvme.py   # Drive health, SMART status, and RAID validation

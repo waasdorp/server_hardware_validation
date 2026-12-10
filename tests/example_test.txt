@@ -1,0 +1,94 @@
+# test example showing the flow of data through pytest
+
+''' 
+    test_bmc_health.py looks up bmc in config.py 
+    and calls the bmc to return the list from get_sensors
+    asserting the failure message if none were returned or if there were errors
+    or asserting true indicating all are healthy
+'''
+# test_bmc_health.py
+
+@pytest.mark.oob
+def test_bmc_all_sensors_healthy(bmc):
+    sensors = bmc.get_sensors()
+    assert sensors, "No active BMC sensors were returned"
+
+    unhealthy = [f"{s.name} ({s.status}: {s.reading} {s.units})" for s in sensors if s.status != "ok"]
+    assert not unhealthy, f"Unhealthy BMC sensors detected: {unhealthy}"
+
+'''
+    bmc identifies the protocol type from the sut_config, which gets it from a YAML file
+    and calls the appropriate interface, with appropriate login credentials,
+    IPMIDriver or RedfishDriver, and returns that class to the test_bmc_sensors_healthy caller
+'''
+# config.py
+
+pytest.fixture(scope="session")
+def bmc(sut_config):
+    cfg = sut_config["connections"]["bmc"]
+    protocol = cfg.get("protocol", "ipmi").lower()
+
+    if protocol == "ipmi":
+        return IPMIDriver(
+            host=cfg["host"],
+            user=cfg["user"],
+            password=cfg["password"],
+            interface=cfg.get("interface", "lanplus"),
+        )
+    elif protocol == "redfish":
+        return RedfishDriver(
+            host=cfg["host"],
+            user=cfg["user"],
+            password=cfg["password"],
+        )
+    else:
+        raise ValueError(f"Unsupported BMC protocol in config: {protocol}")
+
+'''
+    The IPMI Driver class gets the sensor data from the ipmi interface by running the sdr command
+    builds the sensor readings in a list and returns that list to the test_bmc_sensors_healthy caller
+'''
+# ipmi_driver.py
+
+class IPMIDriver(BaseBMCDriver):
+    ''' ... '''
+    def get_sensors(self) -> List[SensorReading]:
+        output = self._run(["sdr", "elist"])
+        sensors: List[SensorReading] = []
+
+        for line in output.splitlines():
+            parts = [p.strip() for p in line.split("|")]
+            if len(parts) < 5:
+                continue
+
+            name, _, raw_status, _, raw_reading = parts[:5]
+            status_lower = raw_status.lower()
+            if status_lower in ("ns", "disabled"):
+                continue
+
+            norm_status = "ok" if status_lower == "ok" else "critical"
+
+            # Extract numeric value and unit if present (e.g., "32 degrees C", "5400 RPM")
+            num_match = re.match(r"^([-+]?\d*\.?\d+)\s*(.*)$", raw_reading)
+            reading = float(num_match.group(1)) if num_match else None
+            unit_str = num_match.group(2).lower() if num_match else ""
+
+            if "degrees c" in unit_str or "temp" in name.lower():
+                category, units = "temperature", "C"
+            elif "rpm" in unit_str or "fan" in name.lower():
+                category, units = "fan", "RPM"
+            elif any(k in name.lower() for k in ("ps", "psu", "power")) or "watt" in unit_str:
+                category, units = "psu", "W" if "watt" in unit_str else "discrete"
+            else:
+                category, units = "other", unit_str or "discrete"
+
+            sensors.append(
+                SensorReading(
+                    name=name,
+                    category=category,
+                    reading=reading,
+                    units=units,
+                    status=norm_status,
+                )
+            )
+        return sensors
