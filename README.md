@@ -2,7 +2,8 @@
 
 An automated `pytest`-based hardware validation framework for testing server infrastructure across mixed vendors (Dell, HPE, Supermicro, OpenBMC) and management protocols (**IPMI** and **Redfish**).
 
-[AI](https://share.google/aimode/sE7gUVaW1dez9sfQi) 
+[AI1](https://share.google/aimode/sE7gUVaW1dez9sfQi) 
+[AI2](https://share.google/aimode/MQGqlVmn5r4XoBxVq)
 
 ---
 
